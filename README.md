@@ -1,9 +1,9 @@
-# Phase 1: Linux Command Line CTF Challenge
+# Phase 0: Linux Command Line CTF Challenge
 
 Test your Linux command line skills with 18 progressive Capture The Flag challenges.
 
 > [!IMPORTANT]  
-> Please complete [Phase 1 Guide](https://learntocloud.guide/phase/1) before attempting these challenges. Do not share solutions publicly - focus on sharing your learning journey instead.
+> Please complete [Phase 0 Guide](https://learntocloud.guide/phase/0) before attempting these challenges. Do not share solutions publicly - focus on sharing your learning journey instead.
 
 ## Get Started
 

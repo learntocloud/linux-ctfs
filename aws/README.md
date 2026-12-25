@@ -1,7 +1,7 @@
 # Linux Command Line CTF Lab - AWS
 
 > [!IMPORTANT]
-> Please complete [Phase 1 Guide](https://learntocloud.guide/phase/1) before attempting these challenges. Do not share solutions publicly - focus on sharing your learning journey instead.
+> Please complete [Phase 0 Guide](https://learntocloud.guide/phase/0/) before attempting these challenges. Do not share solutions publicly - focus on sharing your learning journey instead.
 
 Deploy the lab here, then follow the [Playing the Lab guide](../GUIDE.md) to connect, capture flags, and export your certificate.
 

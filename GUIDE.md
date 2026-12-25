@@ -75,6 +75,6 @@ verify export <your-github-username>
 
 Use the same GitHub account that owns your fork of this repository. Verification checks for the fork.
 
-Save the token it prints. You'll need it to record your progress at [learntocloud.guide/phase1](https://learntocloud.guide/phase1). The full token is around **300+ characters**. If it isn't accepted, see [Completion token not accepted](./TROUBLESHOOTING.md#completion-token-not-accepted).
+Save the token it prints. You'll need it to record your progress at [learntocloud.guide/phase0](https://learntocloud.guide/phase0). The full token is around **300+ characters**. If it isn't accepted, see [Completion token not accepted](./TROUBLESHOOTING.md#completion-token-not-accepted).
 
 **Save your token before cleaning up.** Destroying the lab deletes the VM and everything on it.

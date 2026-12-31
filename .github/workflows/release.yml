@@ -1,0 +1,129 @@
+name: Release
+
+# VMs download the setup package from the latest release, so any change to the
+# packaged paths below must ship in a release or new labs keep the old code.
+#   push               -> cut the next patch release with assets attached
+#   release published  -> attach assets to a manually published release
+#   workflow_dispatch  -> rebuild and re-upload assets for an existing tag
+on:
+  push:
+    branches: [main]
+    paths:
+      - ctf_setup.sh
+      - "setup/**"
+      - "verify/**"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to rebuild and upload assets for"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          case "$EVENT_NAME" in
+            push)
+              existing="$(git tag --points-at HEAD --list 'v*' | head -n 1)"
+              if [ -n "$existing" ]; then
+                echo "Commit is already released as $existing; nothing to do."
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              latest="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+              if [[ ! "$latest" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+                echo "::error::No vMAJOR.MINOR.PATCH tag found to bump (got '$latest')."
+                exit 1
+              fi
+              tag="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+              mode=create
+              ;;
+            release)
+              tag="$RELEASE_TAG"
+              mode=upload
+              ;;
+            workflow_dispatch)
+              tag="$INPUT_TAG"
+              mode=upload
+              ;;
+          esac
+          if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid tag '$tag'."
+            exit 1
+          fi
+          echo "Release tag: $tag ($mode)"
+          {
+            echo "skip=false"
+            echo "tag=$tag"
+            echo "mode=$mode"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build deterministic setup archive
+        if: steps.release.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          asset="linux-ctfs-setup.tar.gz"
+          tar \
+            --sort=name \
+            --owner=0 \
+            --group=0 \
+            --numeric-owner \
+            --mtime="UTC 1970-01-01" \
+            --exclude='__pycache__' \
+            --exclude='*.pyc' \
+            --exclude='.venv' \
+            -cf - ctf_setup.sh setup verify | gzip -n > "$asset"
+          sha256sum "$asset" > "$asset.sha256"
+
+      # Create the release with assets attached so "latest" never points at a
+      # release whose setup package is missing.
+      - name: Create release
+        if: steps.release.outputs.skip != 'true' && steps.release.outputs.mode == 'create'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            "linux-ctfs-setup.tar.gz" \
+            "linux-ctfs-setup.tar.gz.sha256" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes \
+            --latest
+
+      - name: Upload release assets
+        if: steps.release.outputs.skip != 'true' && steps.release.outputs.mode == 'upload'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" \
+            "linux-ctfs-setup.tar.gz" \
+            "linux-ctfs-setup.tar.gz.sha256" \
+            --clobber

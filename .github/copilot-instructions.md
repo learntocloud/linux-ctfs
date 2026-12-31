@@ -30,6 +30,10 @@ This is an **educational Capture The Flag (CTF)** project designed to teach Linu
 - Use the `ctf-testing` skill for deployment and validation
 - Test scripts contain solution commands - keep them in `.github/skills/` only
 
+### Releases
+
+VMs install the setup package from the latest GitHub release. Merging a change to `ctf_setup.sh`, `setup/`, or `verify/` into `main` automatically cuts the next patch release with the package attached (`.github/workflows/release.yml`). Releases published by hand also get the package, and the workflow can be run manually to rebuild assets for an existing tag.
+
 ### Flag Format
 
 All flags follow the format `CTF{...}` and are defined in `ctf_setup.sh`.
